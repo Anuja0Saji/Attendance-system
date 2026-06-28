@@ -1,0 +1,76 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Reports — UniAttend{% endblock %}
+{% block page_title %}Attendance Reports{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px">
+  <div class="card-title" style="margin-bottom:16px">🔍 Filter Records</div>
+  <form method="get" class="form-row">
+    <div class="field-group">
+      <label>Course</label>
+      <select name="course" class="form-control">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.pk }}" {% if selected_course_id == c.pk|stringformat:"s" %}selected{% endif %}>
+          {{ c.code }} — {{ c.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field-group">
+      <label>From Date</label>
+      <input type="date" name="from_date" value="{{ from_date }}" class="form-control">
+    </div>
+    <div class="field-group">
+      <label>To Date</label>
+      <input type="date" name="to_date" value="{{ to_date }}" class="form-control">
+    </div>
+    <div class="field-group" style="align-self:flex-end">
+      <button type="submit" class="btn-primary"><i class="fas fa-filter"></i> Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Results <span class="badge">{{ records|length }}</span></div>
+      <div class="card-sub">{{ from_date }} to {{ to_date }}</div>
+    </div>
+    <a href="?{% if selected_course_id %}course={{ selected_course_id }}&{% endif %}from_date={{ from_date }}&to_date={{ to_date }}&export=csv"
+       class="btn-sm teal">
+      <i class="fas fa-download"></i> Export CSV
+    </a>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Student ID</th>
+        <th>Name</th>
+        <th>Course</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Check-In</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td class="mono">{{ r.student.student_id }}</td>
+        <td>
+          <span class="mini-avatar">{{ r.student.first_name|first }}{{ r.student.last_name|first }}</span>
+          {{ r.student.full_name }}
+        </td>
+        <td class="mono muted">{{ r.session.course.code }}</td>
+        <td class="mono muted">{{ r.session.date }}</td>
+        <td><span class="status-badge {{ r.status }}">{{ r.get_status_display }}</span></td>
+        <td class="mono muted">{{ r.check_in_time|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No records found for this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

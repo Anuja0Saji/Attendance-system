@@ -1,0 +1,67 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}{{ student.full_name }} — UniAttend{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="profile-grid">
+  <div class="card profile-card">
+    <div class="profile-avatar">{{ student.first_name|first }}{{ student.last_name|first }}</div>
+    <div class="profile-name">{{ student.full_name }}</div>
+    <div class="profile-id">{{ student.student_id }}</div>
+    <div class="profile-meta">
+      <span><i class="fas fa-building-columns"></i> {{ student.department.name|default:"—" }}</span>
+      <span><i class="fas fa-layer-group"></i> Year {{ student.year_of_study }}</span>
+      <span><i class="fas fa-envelope"></i> {{ student.email }}</span>
+    </div>
+    <div class="profile-stat-big">
+      <div class="big-pct {% if student.attendance_percentage >= 80 %}green-text{% elif student.attendance_percentage >= 60 %}amber-text{% else %}rose-text{% endif %}">
+        {{ student.attendance_percentage }}%
+      </div>
+      <div class="muted" style="font-size:12px">Overall Attendance</div>
+    </div>
+    {% if user.is_staff %}
+    <a href="{% url 'student_edit' student.pk %}" class="btn-primary" style="width:100%; text-align:center; margin-top:16px">
+      <i class="fas fa-pen"></i> Edit Profile
+    </a>
+    {% endif %}
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:20px; flex:1">
+    <!-- ENROLLMENTS -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Enrolled Courses</div>
+      {% for e in enrollments %}
+      <div class="session-row">
+        <div>
+          <div class="session-name">{{ e.course.code }} — {{ e.course.name }}</div>
+          <div class="session-meta">{{ e.course.schedule_time }} &nbsp;|&nbsp; {{ e.course.room }}</div>
+        </div>
+        <span class="pct-badge teal">Active</span>
+      </div>
+      {% empty %}
+      <div class="empty-state">No enrollments</div>
+      {% endfor %}
+    </div>
+
+    <!-- RECENT RECORDS -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Recent Attendance</div>
+      <table class="data-table">
+        <thead><tr><th>Course</th><th>Date</th><th>Status</th><th>Check-In</th></tr></thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td class="mono">{{ r.session.course.code }}</td>
+            <td class="mono muted">{{ r.session.date }}</td>
+            <td><span class="status-badge {{ r.status }}">{{ r.get_status_display }}</span></td>
+            <td class="mono muted">{{ r.check_in_time|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="empty-state">No records yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

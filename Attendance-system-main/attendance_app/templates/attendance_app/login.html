@@ -1,0 +1,54 @@
+{% extends 'attendance_app/base.html' %}
+{% load static %}
+
+{% block auth_content %}
+<div class="login-page">
+  <div class="login-left">
+    <div class="login-brand">
+      <div class="login-logo">🎓</div>
+      <h1>UniAttend</h1>
+      <p>Cloud-Based Attendance Management System</p>
+    </div>
+    <div class="login-features">
+      <div class="feat-item"><i class="fas fa-bolt"></i> Real-time dashboard</div>
+      <div class="feat-item"><i class="fas fa-clipboard-check"></i> One-click attendance marking</div>
+      <div class="feat-item"><i class="fas fa-chart-line"></i> Analytics & reports</div>
+      <div class="feat-item"><i class="fas fa-database"></i> MySQL powered</div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-card">
+      <h2>Welcome back</h2>
+      <p class="login-sub">Sign in to your account</p>
+
+      <form method="post" class="login-form">
+        {% csrf_token %}
+        <div class="field-group">
+          <label>Username</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-user"></i>
+            {{ form.username }}
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-lock"></i>
+            {{ form.password }}
+          </div>
+        </div>
+        {% if form.errors %}
+        <div class="form-error"><i class="fas fa-circle-xmark"></i> Invalid credentials. Try again.</div>
+        {% endif %}
+        <button type="submit" class="btn-login">Sign In <i class="fas fa-arrow-right"></i></button>
+      </form>
+
+      <div class="login-hint">
+        <i class="fas fa-circle-info"></i>
+        Default admin: <code>admin</code> / <code>admin123</code>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

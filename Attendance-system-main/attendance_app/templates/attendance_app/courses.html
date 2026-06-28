@@ -1,0 +1,31 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Courses — UniAttend{% endblock %}
+{% block page_title %}Courses{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  {% if user.is_staff %}
+  <a href="{% url 'course_add' %}" class="btn-primary"><i class="fas fa-plus"></i> Add Course</a>
+  {% endif %}
+</div>
+
+<div class="courses-grid">
+  {% for c in courses %}
+  <div class="course-card">
+    <div class="course-code">{{ c.code }}</div>
+    <div class="course-name">{{ c.name }}</div>
+    <div class="course-meta">
+      <span><i class="fas fa-building-columns"></i> {{ c.department.name }}</span>
+      <span><i class="fas fa-clock"></i> {{ c.schedule_time|default:"TBD" }}</span>
+      <span><i class="fas fa-door-open"></i> {{ c.room|default:"TBD" }}</span>
+    </div>
+    <div class="course-footer">
+      <span class="badge teal">{{ c.credits }} Credits</span>
+      <span class="badge amber">{{ c.semester }}</span>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-state">No courses added yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

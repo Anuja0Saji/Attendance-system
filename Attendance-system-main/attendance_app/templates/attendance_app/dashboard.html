@@ -1,0 +1,200 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Dashboard — UniAttend{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dash-date">
+  <i class="fas fa-calendar-days"></i> {{ today|date:"l, F j, Y" }}
+</div>
+
+<!-- STAT CARDS -->
+<div class="stats-grid">
+  <div class="stat-card amber">
+    <div class="stat-icon"><i class="fas fa-users"></i></div>
+    <div class="stat-body">
+      <div class="stat-label">Total Students</div>
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-sub">Enrolled & active</div>
+    </div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon"><i class="fas fa-circle-check"></i></div>
+    <div class="stat-body">
+      <div class="stat-label">Present Today</div>
+      <div class="stat-value" id="presentCount">{{ present_today }}</div>
+      <div class="stat-sub">Across all courses</div>
+    </div>
+  </div>
+  <div class="stat-card rose">
+    <div class="stat-icon"><i class="fas fa-circle-xmark"></i></div>
+    <div class="stat-body">
+      <div class="stat-label">Absent Today</div>
+      <div class="stat-value" id="absentCount">{{ absent_today }}</div>
+      <div class="stat-sub">Flagged for follow-up</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon"><i class="fas fa-book-open"></i></div>
+    <div class="stat-body">
+      <div class="stat-label">Active Courses</div>
+      <div class="stat-value">{{ total_courses }}</div>
+      <div class="stat-sub">This semester</div>
+    </div>
+  </div>
+</div>
+
+<!-- GRID -->
+<div class="dash-grid">
+
+  <!-- WEEKLY CHART -->
+  <div class="card span2">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Weekly Attendance</div>
+        <div class="card-sub">Present % per day — last 7 days</div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <canvas id="weeklyChart" height="110"></canvas>
+    </div>
+  </div>
+
+  <!-- TODAY SESSIONS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Today's Sessions</div>
+      <a href="{% url 'attendance_mark' %}" class="btn-sm">+ Mark</a>
+    </div>
+    {% if today_sessions %}
+    <div class="session-list">
+      {% for s in today_sessions %}
+      <div class="session-row">
+        <div>
+          <div class="session-name">{{ s.course.code }} — {{ s.course.name }}</div>
+          <div class="session-meta">{{ s.start_time|time:"H:i" }} – {{ s.end_time|time:"H:i" }} &nbsp;|&nbsp; {{ s.course.room }}</div>
+        </div>
+        <div class="session-stat">
+          <span class="pct-badge {% if s.attendance_rate >= 80 %}green{% elif s.attendance_rate >= 60 %}amber{% else %}rose{% endif %}">
+            {{ s.attendance_rate }}%
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-calendar-xmark"></i> No sessions today</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- BOTTOM GRID -->
+<div class="dash-grid" style="margin-top:20px">
+
+  <!-- LOW ATTENDANCE -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">⚠️ Low Attendance Alert</div>
+        <div class="card-sub">Students below 75%</div>
+      </div>
+    </div>
+    {% if low_attendance %}
+    <table class="data-table">
+      <thead><tr><th>Student</th><th>Dept</th><th>%</th></tr></thead>
+      <tbody>
+        {% for s in low_attendance %}
+        <tr>
+          <td>
+            <a href="{% url 'student_detail' s.pk %}" class="student-link">
+              <span class="mini-avatar">{{ s.first_name|first }}{{ s.last_name|first }}</span>
+              {{ s.full_name }}
+            </a>
+          </td>
+          <td class="muted">{{ s.department.code|default:"—" }}</td>
+          <td><span class="pct-badge rose">{{ s.attendance_percentage }}%</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-party-horn"></i> All students above 75%!</div>
+    {% endif %}
+  </div>
+
+  <!-- RECENT ACTIVITY -->
+  <div class="card span2">
+    <div class="card-header">
+      <div class="card-title">Recent Activity</div>
+      <a href="{% url 'attendance_report' %}" class="btn-sm">View All</a>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>Student</th><th>Course</th><th>Date</th><th>Status</th><th>Check-In</th></tr></thead>
+      <tbody>
+        {% for r in recent_records %}
+        <tr>
+          <td>
+            <span class="mini-avatar">{{ r.student.first_name|first }}{{ r.student.last_name|first }}</span>
+            {{ r.student.full_name }}
+          </td>
+          <td class="mono muted">{{ r.session.course.code }}</td>
+          <td class="mono muted">{{ r.session.date }}</td>
+          <td>
+            <span class="status-badge {{ r.status }}">{{ r.get_status_display }}</span>
+          </td>
+          <td class="mono muted">{{ r.check_in_time|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-state">No records yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const weeklyData = {{ weekly_data|safe }};
+const ctx = document.getElementById('weeklyChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: weeklyData.map(d => d.day),
+    datasets: [{
+      label: 'Attendance %',
+      data: weeklyData.map(d => d.pct),
+      backgroundColor: weeklyData.map(d =>
+        d.pct >= 80 ? 'rgba(59,178,115,0.7)' :
+        d.pct >= 65 ? 'rgba(244,166,35,0.7)' :
+        'rgba(232,72,85,0.7)'
+      ),
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.raw}% attendance` }
+      }
+    },
+    scales: {
+      y: {
+        min: 0, max: 100,
+        ticks: { callback: v => v + '%', color: '#7a92a8', font: { family: 'DM Mono' } },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      },
+      x: {
+        ticks: { color: '#7a92a8', font: { family: 'DM Mono' } },
+        grid: { display: false }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

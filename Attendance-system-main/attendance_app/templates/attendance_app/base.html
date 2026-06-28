@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}UniAttend{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% load static %}
+<link rel="stylesheet" href="{% static 'attendance_app/css/main.css' %}">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎓</div>
+    <span class="logo-text">Uni<b>Attend</b></span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <i class="fas fa-gauge-high"></i><span>Dashboard</span>
+    </a>
+    <a href="{% url 'attendance_mark' %}" class="nav-item {% if 'attendance_mark' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-clipboard-check"></i><span>Mark Attendance</span>
+    </a>
+    <a href="{% url 'attendance_report' %}" class="nav-item {% if 'attendance_report' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-chart-bar"></i><span>Reports</span>
+    </a>
+
+    <div class="nav-section-label">Manage</div>
+    <a href="{% url 'student_list' %}" class="nav-item {% if 'student' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-user-graduate"></i><span>Students</span>
+    </a>
+    <a href="{% url 'course_list' %}" class="nav-item {% if 'course' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-book-open"></i><span>Courses</span>
+    </a>
+
+    {% if user.is_staff %}
+    <div class="nav-section-label">Admin</div>
+    <a href="/admin/" class="nav-item">
+      <i class="fas fa-shield-halved"></i><span>Django Admin</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">{{ user.username|first|upper }}</div>
+      <div>
+        <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="user-role">{% if user.is_staff %}Administrator{% else %}Instructor{% endif %}</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="logout-btn" title="Logout">
+      <i class="fas fa-right-from-bracket"></i>
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN WRAPPER -->
+<div class="main-wrapper">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-right">
+      <div class="live-clock" id="liveClock">--:--:--</div>
+      <div class="live-badge"><span class="pulse"></span> LIVE</div>
+    </div>
+  </header>
+
+  <!-- MESSAGES -->
+  {% if messages %}
+  <div class="messages-wrap">
+    {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags }}">
+      <i class="fas {% if msg.tags == 'success' %}fa-circle-check{% elif msg.tags == 'error' %}fa-circle-xmark{% else %}fa-circle-info{% endif %}"></i>
+      {{ msg }}
+      <button onclick="this.parentElement.remove()" class="alert-close">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- PAGE CONTENT -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{% static 'attendance_app/js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

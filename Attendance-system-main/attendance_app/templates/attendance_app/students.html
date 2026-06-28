@@ -1,0 +1,80 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Students — UniAttend{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="search-form">
+    <div class="input-icon-wrap">
+      <i class="fas fa-search"></i>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search name, ID, email..." class="form-control">
+    </div>
+    <select name="dept" class="form-control" onchange="this.form.submit()">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+      <option value="{{ d.pk }}" {% if dept_id == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary"><i class="fas fa-search"></i> Search</button>
+  </form>
+  {% if user.is_staff %}
+  <a href="{% url 'student_add' %}" class="btn-primary"><i class="fas fa-plus"></i> Add Student</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Students <span class="badge">{{ students|length }}</span></div>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Student ID</th>
+        <th>Name</th>
+        <th>Department</th>
+        <th>Year</th>
+        <th>Email</th>
+        <th>Attendance</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td class="mono">{{ s.student_id }}</td>
+        <td>
+          <span class="mini-avatar">{{ s.first_name|first }}{{ s.last_name|first }}</span>
+          {{ s.full_name }}
+        </td>
+        <td class="muted">{{ s.department.name|default:"—" }}</td>
+        <td class="mono muted">Year {{ s.year_of_study }}</td>
+        <td class="muted">{{ s.email }}</td>
+        <td>
+          {% with pct=s.attendance_percentage %}
+          <div class="pct-row">
+            <div class="mini-progress">
+              <div class="mini-bar {% if pct >= 80 %}green{% elif pct >= 60 %}amber{% else %}rose{% endif %}"
+                style="width:{{ pct }}%"></div>
+            </div>
+            <span class="mono {% if pct >= 80 %}green-text{% elif pct >= 60 %}amber-text{% else %}rose-text{% endif %}">
+              {{ pct }}%
+            </span>
+          </div>
+          {% endwith %}
+        </td>
+        <td>
+          <div class="action-btns">
+            <a href="{% url 'student_detail' s.pk %}" class="btn-icon" title="View"><i class="fas fa-eye"></i></a>
+            {% if user.is_staff %}
+            <a href="{% url 'student_edit' s.pk %}" class="btn-icon" title="Edit"><i class="fas fa-pen"></i></a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="empty-state">No students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

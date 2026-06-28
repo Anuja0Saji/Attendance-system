@@ -1,0 +1,162 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Mark Attendance — UniAttend{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+
+{% block content %}
+
+<!-- STEP 1: Select Course & Date -->
+<div class="card" style="max-width:600px; margin-bottom:24px">
+  <div class="card-title" style="margin-bottom:16px">📋 Select Course & Date</div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-row">
+      <div class="field-group">
+        <label>Course</label>
+        <select name="course_id" required class="form-control">
+          <option value="">— Select a course —</option>
+          {% for c in courses %}
+          <option value="{{ c.pk }}" {% if selected_course.pk == c.pk %}selected{% endif %}>
+            {{ c.code }} — {{ c.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Date</label>
+        <input type="date" name="session_date" value="{{ today }}" required class="form-control">
+      </div>
+    </div>
+    <button type="submit" name="load_session" class="btn-primary">
+      <i class="fas fa-list"></i> Load Students
+    </button>
+  </form>
+</div>
+
+<!-- STEP 2: Mark Each Student -->
+{% if records %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">{{ selected_course.code }} — {{ selected_course.name }}</div>
+      <div class="card-sub">{{ session.date }} &nbsp;|&nbsp; {{ records|length }} students enrolled</div>
+    </div>
+    <div class="bulk-actions">
+      <button type="button" onclick="markAll('present')" class="btn-sm green">✓ All Present</button>
+      <button type="button" onclick="markAll('absent')" class="btn-sm rose">✗ All Absent</button>
+    </div>
+  </div>
+
+  <form method="post" id="attendanceForm">
+    {% csrf_token %}
+    <input type="hidden" name="session_id" value="{{ session.pk }}">
+
+    <table class="data-table mark-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student ID</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Check-In Time</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr class="mark-row" id="row-{{ rec.pk }}">
+          <td class="mono muted">{{ forloop.counter }}</td>
+          <td class="mono">{{ rec.student.student_id }}</td>
+          <td>
+            <span class="mini-avatar">{{ rec.student.first_name|first }}{{ rec.student.last_name|first }}</span>
+            {{ rec.student.full_name }}
+          </td>
+          <td class="muted">{{ rec.student.department.code|default:"—" }}</td>
+          <td>
+            <div class="status-toggle" data-record="{{ rec.pk }}">
+              <label class="toggle-opt present {% if rec.status == 'present' %}active{% endif %}">
+                <input type="radio" name="status_{{ rec.pk }}" value="present"
+                  {% if rec.status == 'present' %}checked{% endif %}
+                  onchange="highlightRow('{{ rec.pk }}', 'present')">
+                Present
+              </label>
+              <label class="toggle-opt late {% if rec.status == 'late' %}active{% endif %}">
+                <input type="radio" name="status_{{ rec.pk }}" value="late"
+                  {% if rec.status == 'late' %}checked{% endif %}
+                  onchange="highlightRow('{{ rec.pk }}', 'late')">
+                Late
+              </label>
+              <label class="toggle-opt absent {% if rec.status == 'absent' %}active{% endif %}">
+                <input type="radio" name="status_{{ rec.pk }}" value="absent"
+                  {% if rec.status == 'absent' %}checked{% endif %}
+                  onchange="highlightRow('{{ rec.pk }}', 'absent')">
+                Absent
+              </label>
+            </div>
+          </td>
+          <td>
+            <input type="time" name="checkin_{{ rec.pk }}"
+              value="{{ rec.check_in_time|default:'' }}"
+              class="form-control" style="width:120px; font-family:'DM Mono',monospace">
+          </td>
+          <td>
+            <input type="text" name="remarks_{{ rec.pk }}"
+              value="{{ rec.remarks }}"
+              placeholder="Optional"
+              class="form-control" style="width:140px">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Live Counter -->
+    <div class="attendance-summary" id="summary">
+      <span class="sum-item green"><i class="fas fa-circle-check"></i> Present: <b id="cntPresent">0</b></span>
+      <span class="sum-item amber"><i class="fas fa-clock"></i> Late: <b id="cntLate">0</b></span>
+      <span class="sum-item rose"><i class="fas fa-circle-xmark"></i> Absent: <b id="cntAbsent">0</b></span>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:12px">
+      <button type="submit" name="save_attendance" class="btn-primary">
+        <i class="fas fa-floppy-disk"></i> Save Attendance
+      </button>
+      <a href="{% url 'dashboard' %}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function highlightRow(id, status) {
+  const row = document.getElementById('row-' + id);
+  row.className = 'mark-row row-' + status;
+  document.querySelectorAll(`[data-record="${id}"] .toggle-opt`).forEach(l => l.classList.remove('active'));
+  const checked = document.querySelector(`input[name="status_${id}"]:checked`);
+  if (checked) checked.parentElement.classList.add('active');
+  updateCounts();
+}
+
+function markAll(status) {
+  document.querySelectorAll(`input[type=radio][value="${status}"]`).forEach(r => {
+    r.checked = true;
+    const id = r.name.split('_')[1];
+    highlightRow(id, status);
+  });
+}
+
+function updateCounts() {
+  const p = document.querySelectorAll('input[type=radio][value=present]:checked').length;
+  const l = document.querySelectorAll('input[type=radio][value=late]:checked').length;
+  const a = document.querySelectorAll('input[type=radio][value=absent]:checked').length;
+  document.getElementById('cntPresent').textContent = p;
+  document.getElementById('cntLate').textContent = l;
+  document.getElementById('cntAbsent').textContent = a;
+}
+
+document.addEventListener('DOMContentLoaded', updateCounts);
+document.querySelectorAll('.toggle-opt input').forEach(r => r.addEventListener('change', updateCounts));
+</script>
+{% endblock %}
